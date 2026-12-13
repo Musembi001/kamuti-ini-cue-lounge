@@ -1,0 +1,785 @@
+{
+  "entities": {
+    "Venue": {
+      "title": "Venue",
+      "description": "Smart pool lounge configuration and owner profile.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "location": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "mpesaTillNumber": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20,
+          "pattern": "^[0-9A-Za-z\\-]+$"
+        },
+        "hourlyRateKes": {
+          "type": "number"
+        },
+        "perGameRateKes": {
+          "type": "number"
+        },
+        "offPeakRateKes": {
+          "type": "number"
+        },
+        "commuterRateKes": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "location",
+        "mpesaTillNumber",
+        "hourlyRateKes",
+        "perGameRateKes",
+        "offPeakRateKes",
+        "commuterRateKes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicTable": {
+      "title": "PublicTable",
+      "description": "Non-PII live table status and smart Wi-Fi light relay state.",
+      "type": "object",
+      "properties": {
+        "venueOwnerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tableNumber": {
+          "type": "integer"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "occupied", "maintenance"]
+        },
+        "lightRelayOn": {
+          "type": "boolean"
+        },
+        "switchHardwareId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "billingMode": {
+          "type": "string",
+          "enum": ["none", "per_game", "hourly"]
+        },
+        "activeSessionId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "venueOwnerId",
+        "tableNumber",
+        "label",
+        "status",
+        "lightRelayOn",
+        "switchHardwareId",
+        "billingMode",
+        "activeSessionId",
+        "visibility",
+        "updatedAt"
+      ]
+    },
+    "TableSession": {
+      "title": "TableSession",
+      "description": "Paid pool session and anti-theft light runtime audit log.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "staffUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "staffName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "tableNumber": {
+          "type": "integer"
+        },
+        "billingType": {
+          "type": "string",
+          "enum": ["per_game", "hourly"]
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["mpesa_stk", "cash_flagged", "loyalty_free"]
+        },
+        "amountKes": {
+          "type": "number"
+        },
+        "mpesaReceipt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "customerPhoneMasked": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "lightRelayState": {
+          "type": "string",
+          "enum": ["on", "off"]
+        },
+        "lightOnMinutes": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "completed"]
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "staffUid",
+        "staffName",
+        "tableNumber",
+        "billingType",
+        "paymentMethod",
+        "amountKes",
+        "mpesaReceipt",
+        "customerPhoneMasked",
+        "lightRelayState",
+        "lightOnMinutes",
+        "status",
+        "startedAt",
+        "updatedAt"
+      ]
+    },
+    "ShiftRecord": {
+      "title": "ShiftRecord",
+      "description": "Geofenced staff clock-in and selfie verification record.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "staffUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "staffName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "locationVerified": {
+          "type": "boolean"
+        },
+        "geofenceDistanceM": {
+          "type": "integer"
+        },
+        "selfieCaptured": {
+          "type": "boolean"
+        },
+        "selfieSummary": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["on_shift", "clocked_out"]
+        },
+        "clockInAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "staffUid",
+        "staffName",
+        "locationVerified",
+        "geofenceDistanceM",
+        "selfieCaptured",
+        "selfieSummary",
+        "status",
+        "clockInAt",
+        "updatedAt"
+      ]
+    },
+    "InventoryItem": {
+      "title": "InventoryItem",
+      "description": "Side-sales stock item such as sodas, water, snacks, and cue tips.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "category": {
+          "type": "string",
+          "enum": ["drink", "snack", "gear"]
+        },
+        "priceKes": {
+          "type": "number"
+        },
+        "stockCount": {
+          "type": "integer"
+        },
+        "soldToday": {
+          "type": "integer"
+        },
+        "restockThreshold": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "category",
+        "priceKes",
+        "stockCount",
+        "soldToday",
+        "restockThreshold",
+        "updatedAt"
+      ]
+    },
+    "MaintenanceLog": {
+      "title": "MaintenanceLog",
+      "description": "Equipment repair log for felt, balls, pockets, or smart relays.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tableNumber": {
+          "type": "integer"
+        },
+        "issueType": {
+          "type": "string",
+          "enum": ["torn_felt", "missing_balls", "faulty_pocket", "smart_relay", "cue_damage"]
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 300
+        },
+        "reportedBy": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "photoTag": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "resolved"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "tableNumber",
+        "issueType",
+        "notes",
+        "reportedBy",
+        "photoTag",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "QueueEntry": {
+      "title": "QueueEntry",
+      "description": "Public Next Up digital waitlist entry without PII.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "venueOwnerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "playerAlias": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "tablePreference": {
+          "type": "integer"
+        },
+        "notifyChannel": {
+          "type": "string",
+          "enum": ["whatsapp", "sms"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["waiting", "called", "seated", "cancelled"]
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "venueOwnerId",
+        "playerAlias",
+        "tablePreference",
+        "notifyChannel",
+        "status",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Reservation": {
+      "title": "Reservation",
+      "description": "Online group table reservation with M-Pesa deposit.",
+      "type": "object",
+      "properties": {
+        "venueOwnerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "playerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "phoneMasked": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 20
+        },
+        "tableNumber": {
+          "type": "integer"
+        },
+        "slotLabel": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 60
+        },
+        "groupSize": {
+          "type": "integer"
+        },
+        "depositKes": {
+          "type": "number"
+        },
+        "mpesaRef": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 40
+        },
+        "status": {
+          "type": "string",
+          "enum": ["confirmed", "checked_in", "cancelled"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "venueOwnerId",
+        "ownerId",
+        "playerName",
+        "phoneMasked",
+        "tableNumber",
+        "slotLabel",
+        "groupSize",
+        "depositKes",
+        "mpesaRef",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TournamentMatch": {
+      "title": "TournamentMatch",
+      "description": "Weekend knockout tournament match entry.",
+      "type": "object",
+      "properties": {
+        "venueOwnerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "roundName": {
+          "type": "string",
+          "enum": ["Quarterfinal", "Semifinal", "Final"]
+        },
+        "matchOrder": {
+          "type": "integer"
+        },
+        "playerA": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "playerB": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "scoreA": {
+          "type": "integer"
+        },
+        "scoreB": {
+          "type": "integer"
+        },
+        "winner": {
+          "type": "string",
+          "maxLength": 50
+        },
+        "entryFeeKes": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["upcoming", "live", "finished"]
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "venueOwnerId",
+        "roundName",
+        "matchOrder",
+        "playerA",
+        "playerB",
+        "scoreA",
+        "scoreB",
+        "winner",
+        "entryFeeKes",
+        "status",
+        "visibility",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "King of Kamuti-ini monthly player ranking.",
+      "type": "object",
+      "properties": {
+        "venueOwnerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "playerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 50
+        },
+        "neighborhood": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 50
+        },
+        "wins": {
+          "type": "integer"
+        },
+        "gamesPlayed": {
+          "type": "integer"
+        },
+        "points": {
+          "type": "integer"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "venueOwnerId",
+        "playerName",
+        "neighborhood",
+        "wins",
+        "gamesPlayed",
+        "points",
+        "visibility",
+        "updatedAt"
+      ]
+    },
+    "LoyaltyWallet": {
+      "title": "LoyaltyWallet",
+      "description": "Player commuter and off-peak punch card wallet.",
+      "type": "object",
+      "properties": {
+        "venueOwnerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "playerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 50
+        },
+        "phoneLast4": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 4,
+          "pattern": "^[0-9]{4}$"
+        },
+        "gamesPaidCount": {
+          "type": "integer"
+        },
+        "freeGamesAvailable": {
+          "type": "integer"
+        },
+        "commuterPassActive": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "venueOwnerId",
+        "ownerId",
+        "playerName",
+        "phoneLast4",
+        "gamesPaidCount",
+        "freeGamesAvailable",
+        "commuterPassActive",
+        "updatedAt"
+      ]
+    },
+    "EodReport": {
+      "title": "EodReport",
+      "description": "Automated WhatsApp End-of-Day reconciliation summary.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateLabel": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 30
+        },
+        "mpesaTotalKes": {
+          "type": "number"
+        },
+        "cashFlaggedKes": {
+          "type": "number"
+        },
+        "totalGamesPlayed": {
+          "type": "integer"
+        },
+        "lightMinutesLogged": {
+          "type": "integer"
+        },
+        "sideSalesKes": {
+          "type": "number"
+        },
+        "discrepancyMinutes": {
+          "type": "integer"
+        },
+        "whatsappSummaryText": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "dateLabel",
+        "mpesaTotalKes",
+        "cashFlaggedKes",
+        "totalGamesPlayed",
+        "lightMinutesLogged",
+        "sideSalesKes",
+        "discrepancyMinutes",
+        "whatsappSummaryText",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/venues/{venueId}": {
+      "schema": { "$ref": "#/entities/Venue" },
+      "description": "Venue master configuration and ownership root."
+    },
+    "/venues/{venueId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/TableSession" },
+      "description": "Anti-theft paid sessions and light relay audit logs."
+    },
+    "/venues/{venueId}/shifts/{shiftId}": {
+      "schema": { "$ref": "#/entities/ShiftRecord" },
+      "description": "Geofenced staff clock-ins with selfie confirmation."
+    },
+    "/venues/{venueId}/inventory/{itemId}": {
+      "schema": { "$ref": "#/entities/InventoryItem" },
+      "description": "Side-sales stock counts for drinks, snacks, and cue gear."
+    },
+    "/venues/{venueId}/maintenance/{logId}": {
+      "schema": { "$ref": "#/entities/MaintenanceLog" },
+      "description": "Table maintenance and equipment repair requests."
+    },
+    "/venues/{venueId}/reservations/{reservationId}": {
+      "schema": { "$ref": "#/entities/Reservation" },
+      "description": "Player group reservations and M-Pesa commitment deposits."
+    },
+    "/venues/{venueId}/loyalty/{walletId}": {
+      "schema": { "$ref": "#/entities/LoyaltyWallet" },
+      "description": "Player punch cards and commuter loyalty wallets."
+    },
+    "/venues/{venueId}/eod_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/EodReport" },
+      "description": "Automated WhatsApp End-of-Day reconciliation summaries."
+    },
+    "/public_venues/{venueId}/tables/{tableId}": {
+      "schema": { "$ref": "#/entities/PublicTable" },
+      "description": "Public non-PII live table status and smart switch state."
+    },
+    "/public_venues/{venueId}/queue/{queueId}": {
+      "schema": { "$ref": "#/entities/QueueEntry" },
+      "description": "Public Next Up digital waitlist without phone PII."
+    },
+    "/public_venues/{venueId}/tournaments/{matchId}": {
+      "schema": { "$ref": "#/entities/TournamentMatch" },
+      "description": "Public weekend knockout tournament brackets."
+    },
+    "/public_venues/{venueId}/leaderboard/{entryId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public King of Kamuti-ini monthly leaderboard."
+    }
+  }
+}

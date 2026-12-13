@@ -1,0 +1,565 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'musembijoseph99@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isVenueOwner(venueId) {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/venues/$(venueId)) &&
+        get(/databases/$(database)/documents/venues/$(venueId)).data.ownerId == request.auth.uid;
+    }
+
+    // Entity Validators
+    function isValidVenue(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'location', 'mpesaTillNumber',
+          'hourlyRateKes', 'perGameRateKes', 'offPeakRateKes', 'commuterRateKes',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'name', 'location', 'mpesaTillNumber',
+          'hourlyRateKes', 'perGameRateKes', 'offPeakRateKes', 'commuterRateKes',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+        data.location is string && data.location.size() >= 2 && data.location.size() <= 120 &&
+        data.mpesaTillNumber is string && data.mpesaTillNumber.size() >= 4 && data.mpesaTillNumber.size() <= 20 &&
+        data.mpesaTillNumber.matches('^[0-9A-Za-z\\-]+$') &&
+        data.hourlyRateKes is number && data.hourlyRateKes >= 0 && data.hourlyRateKes <= 10000 &&
+        data.perGameRateKes is number && data.perGameRateKes >= 0 && data.perGameRateKes <= 5000 &&
+        data.offPeakRateKes is number && data.offPeakRateKes >= 0 && data.offPeakRateKes <= 5000 &&
+        data.commuterRateKes is number && data.commuterRateKes >= 0 && data.commuterRateKes <= 5000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPublicTable(data) {
+      return data.keys().hasAll([
+          'venueOwnerId', 'tableNumber', 'label', 'status', 'lightRelayOn',
+          'switchHardwareId', 'billingMode', 'activeSessionId', 'visibility', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'venueOwnerId', 'tableNumber', 'label', 'status', 'lightRelayOn',
+          'switchHardwareId', 'billingMode', 'activeSessionId', 'visibility', 'updatedAt'
+        ]) &&
+        isValidId(data.venueOwnerId) &&
+        data.tableNumber is int && data.tableNumber >= 1 && data.tableNumber <= 30 &&
+        data.label is string && data.label.size() >= 2 && data.label.size() <= 40 &&
+        data.status in ['open', 'occupied', 'maintenance'] &&
+        data.lightRelayOn is bool &&
+        data.switchHardwareId is string && data.switchHardwareId.size() >= 2 && data.switchHardwareId.size() <= 48 &&
+        data.switchHardwareId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.billingMode in ['none', 'per_game', 'hourly'] &&
+        data.activeSessionId is string && data.activeSessionId.size() <= 128 &&
+        data.visibility == 'public' &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTableSession(data) {
+      return data.keys().hasAll([
+          'ownerId', 'staffUid', 'staffName', 'tableNumber', 'billingType',
+          'paymentMethod', 'amountKes', 'mpesaReceipt', 'customerPhoneMasked',
+          'lightRelayState', 'lightOnMinutes', 'status', 'startedAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'staffUid', 'staffName', 'tableNumber', 'billingType',
+          'paymentMethod', 'amountKes', 'mpesaReceipt', 'customerPhoneMasked',
+          'lightRelayState', 'lightOnMinutes', 'status', 'startedAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.staffUid) &&
+        data.staffName is string && data.staffName.size() >= 2 && data.staffName.size() <= 60 &&
+        data.tableNumber is int && data.tableNumber >= 1 && data.tableNumber <= 30 &&
+        data.billingType in ['per_game', 'hourly'] &&
+        data.paymentMethod in ['mpesa_stk', 'cash_flagged', 'loyalty_free'] &&
+        data.amountKes is number && data.amountKes >= 0 && data.amountKes <= 50000 &&
+        data.mpesaReceipt is string && data.mpesaReceipt.size() <= 40 &&
+        data.customerPhoneMasked is string && data.customerPhoneMasked.size() <= 20 &&
+        data.lightRelayState in ['on', 'off'] &&
+        data.lightOnMinutes is int && data.lightOnMinutes >= 0 && data.lightOnMinutes <= 1440 &&
+        data.status in ['active', 'completed'] &&
+        data.startedAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidShiftRecord(data) {
+      return data.keys().hasAll([
+          'ownerId', 'staffUid', 'staffName', 'locationVerified', 'geofenceDistanceM',
+          'selfieCaptured', 'selfieSummary', 'status', 'clockInAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'staffUid', 'staffName', 'locationVerified', 'geofenceDistanceM',
+          'selfieCaptured', 'selfieSummary', 'status', 'clockInAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.staffUid) &&
+        data.staffName is string && data.staffName.size() >= 2 && data.staffName.size() <= 60 &&
+        data.locationVerified is bool &&
+        data.geofenceDistanceM is int && data.geofenceDistanceM >= 0 && data.geofenceDistanceM <= 50000 &&
+        data.selfieCaptured is bool &&
+        data.selfieSummary is string && data.selfieSummary.size() <= 120 &&
+        data.status in ['on_shift', 'clocked_out'] &&
+        data.clockInAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidInventoryItem(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'category', 'priceKes', 'stockCount',
+          'soldToday', 'restockThreshold', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'name', 'category', 'priceKes', 'stockCount',
+          'soldToday', 'restockThreshold', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 60 &&
+        data.category in ['drink', 'snack', 'gear'] &&
+        data.priceKes is number && data.priceKes >= 0 && data.priceKes <= 20000 &&
+        data.stockCount is int && data.stockCount >= 0 && data.stockCount <= 10000 &&
+        data.soldToday is int && data.soldToday >= 0 && data.soldToday <= 10000 &&
+        data.restockThreshold is int && data.restockThreshold >= 0 && data.restockThreshold <= 1000 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMaintenanceLog(data) {
+      return data.keys().hasAll([
+          'ownerId', 'tableNumber', 'issueType', 'notes', 'reportedBy',
+          'photoTag', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'tableNumber', 'issueType', 'notes', 'reportedBy',
+          'photoTag', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.tableNumber is int && data.tableNumber >= 1 && data.tableNumber <= 30 &&
+        data.issueType in ['torn_felt', 'missing_balls', 'faulty_pocket', 'smart_relay', 'cue_damage'] &&
+        data.notes is string && data.notes.size() >= 3 && data.notes.size() <= 300 &&
+        data.reportedBy is string && data.reportedBy.size() >= 2 && data.reportedBy.size() <= 60 &&
+        data.photoTag is string && data.photoTag.size() <= 100 &&
+        data.status in ['open', 'resolved'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidQueueEntry(data) {
+      return data.keys().hasAll([
+          'ownerId', 'venueOwnerId', 'playerAlias', 'tablePreference',
+          'notifyChannel', 'status', 'visibility', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'venueOwnerId', 'playerAlias', 'tablePreference',
+          'notifyChannel', 'status', 'visibility', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.venueOwnerId) &&
+        data.playerAlias is string && data.playerAlias.size() >= 2 && data.playerAlias.size() <= 40 &&
+        data.tablePreference is int && data.tablePreference >= 0 && data.tablePreference <= 30 &&
+        data.notifyChannel in ['whatsapp', 'sms'] &&
+        data.status in ['waiting', 'called', 'seated', 'cancelled'] &&
+        data.visibility == 'public' &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReservation(data) {
+      return data.keys().hasAll([
+          'venueOwnerId', 'ownerId', 'playerName', 'phoneMasked', 'tableNumber',
+          'slotLabel', 'groupSize', 'depositKes', 'mpesaRef', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'venueOwnerId', 'ownerId', 'playerName', 'phoneMasked', 'tableNumber',
+          'slotLabel', 'groupSize', 'depositKes', 'mpesaRef', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.venueOwnerId) &&
+        isValidId(data.ownerId) &&
+        data.playerName is string && data.playerName.size() >= 2 && data.playerName.size() <= 60 &&
+        data.phoneMasked is string && data.phoneMasked.size() >= 6 && data.phoneMasked.size() <= 20 &&
+        data.tableNumber is int && data.tableNumber >= 1 && data.tableNumber <= 30 &&
+        data.slotLabel is string && data.slotLabel.size() >= 3 && data.slotLabel.size() <= 60 &&
+        data.groupSize is int && data.groupSize >= 1 && data.groupSize <= 30 &&
+        data.depositKes is number && data.depositKes >= 0 && data.depositKes <= 50000 &&
+        data.mpesaRef is string && data.mpesaRef.size() >= 4 && data.mpesaRef.size() <= 40 &&
+        data.status in ['confirmed', 'checked_in', 'cancelled'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTournamentMatch(data) {
+      return data.keys().hasAll([
+          'venueOwnerId', 'roundName', 'matchOrder', 'playerA', 'playerB',
+          'scoreA', 'scoreB', 'winner', 'entryFeeKes', 'status', 'visibility', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'venueOwnerId', 'roundName', 'matchOrder', 'playerA', 'playerB',
+          'scoreA', 'scoreB', 'winner', 'entryFeeKes', 'status', 'visibility', 'updatedAt'
+        ]) &&
+        isValidId(data.venueOwnerId) &&
+        data.roundName in ['Quarterfinal', 'Semifinal', 'Final'] &&
+        data.matchOrder is int && data.matchOrder >= 1 && data.matchOrder <= 16 &&
+        data.playerA is string && data.playerA.size() >= 1 && data.playerA.size() <= 50 &&
+        data.playerB is string && data.playerB.size() >= 1 && data.playerB.size() <= 50 &&
+        data.scoreA is int && data.scoreA >= 0 && data.scoreA <= 20 &&
+        data.scoreB is int && data.scoreB >= 0 && data.scoreB <= 20 &&
+        data.winner is string && data.winner.size() <= 50 &&
+        data.entryFeeKes is number && data.entryFeeKes >= 0 && data.entryFeeKes <= 10000 &&
+        data.status in ['upcoming', 'live', 'finished'] &&
+        data.visibility == 'public' &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll([
+          'venueOwnerId', 'playerName', 'neighborhood', 'wins', 'gamesPlayed',
+          'points', 'visibility', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'venueOwnerId', 'playerName', 'neighborhood', 'wins', 'gamesPlayed',
+          'points', 'visibility', 'updatedAt'
+        ]) &&
+        isValidId(data.venueOwnerId) &&
+        data.playerName is string && data.playerName.size() >= 2 && data.playerName.size() <= 50 &&
+        data.neighborhood is string && data.neighborhood.size() >= 2 && data.neighborhood.size() <= 50 &&
+        data.wins is int && data.wins >= 0 && data.wins <= 10000 &&
+        data.gamesPlayed is int && data.gamesPlayed >= 0 && data.gamesPlayed <= 20000 &&
+        data.points is int && data.points >= 0 && data.points <= 100000 &&
+        data.visibility == 'public' &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLoyaltyWallet(data) {
+      return data.keys().hasAll([
+          'venueOwnerId', 'ownerId', 'playerName', 'phoneLast4',
+          'gamesPaidCount', 'freeGamesAvailable', 'commuterPassActive', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'venueOwnerId', 'ownerId', 'playerName', 'phoneLast4',
+          'gamesPaidCount', 'freeGamesAvailable', 'commuterPassActive', 'updatedAt'
+        ]) &&
+        isValidId(data.venueOwnerId) &&
+        isValidId(data.ownerId) &&
+        data.playerName is string && data.playerName.size() >= 2 && data.playerName.size() <= 50 &&
+        data.phoneLast4 is string && data.phoneLast4.matches('^[0-9]{4}$') &&
+        data.gamesPaidCount is int && data.gamesPaidCount >= 0 && data.gamesPaidCount <= 5000 &&
+        data.freeGamesAvailable is int && data.freeGamesAvailable >= 0 && data.freeGamesAvailable <= 100 &&
+        data.commuterPassActive is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEodReport(data) {
+      return data.keys().hasAll([
+          'ownerId', 'dateLabel', 'mpesaTotalKes', 'cashFlaggedKes',
+          'totalGamesPlayed', 'lightMinutesLogged', 'sideSalesKes',
+          'discrepancyMinutes', 'whatsappSummaryText', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'dateLabel', 'mpesaTotalKes', 'cashFlaggedKes',
+          'totalGamesPlayed', 'lightMinutesLogged', 'sideSalesKes',
+          'discrepancyMinutes', 'whatsappSummaryText', 'createdAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.dateLabel is string && data.dateLabel.size() >= 4 && data.dateLabel.size() <= 30 &&
+        data.mpesaTotalKes is number && data.mpesaTotalKes >= 0 && data.mpesaTotalKes <= 10000000 &&
+        data.cashFlaggedKes is number && data.cashFlaggedKes >= 0 && data.cashFlaggedKes <= 10000000 &&
+        data.totalGamesPlayed is int && data.totalGamesPlayed >= 0 && data.totalGamesPlayed <= 10000 &&
+        data.lightMinutesLogged is int && data.lightMinutesLogged >= 0 && data.lightMinutesLogged <= 100000 &&
+        data.sideSalesKes is number && data.sideSalesKes >= 0 && data.sideSalesKes <= 10000000 &&
+        data.discrepancyMinutes is int && data.discrepancyMinutes >= 0 && data.discrepancyMinutes <= 100000 &&
+        data.whatsappSummaryText is string && data.whatsappSummaryText.size() >= 10 && data.whatsappSummaryText.size() <= 1200 &&
+        data.createdAt is timestamp;
+    }
+
+    // Admins Collection (Locked)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isVerifiedUser() && request.auth.uid == adminId;
+      allow list, write: if false;
+    }
+
+    // Venues Root & Operational Subcollections
+    match /venues/{venueId} {
+      allow get: if isValidId(venueId) && isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(venueId) && isVerifiedUser() &&
+        isValidVenue(incoming()) &&
+        (incoming().ownerId == request.auth.uid || isAdmin()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(venueId) && isVerifiedUser() &&
+        isValidVenue(incoming()) &&
+        (existing().ownerId == request.auth.uid || isAdmin()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'location', 'mpesaTillNumber', 'hourlyRateKes',
+          'perGameRateKes', 'offPeakRateKes', 'commuterRateKes', 'updatedAt'
+        ]);
+      allow delete: if isValidId(venueId) && isAdmin();
+
+      match /sessions/{sessionId} {
+        allow get: if isValidId(venueId) && isValidId(sessionId) && (isVenueOwner(venueId) || isAdmin());
+        allow list: if isValidId(venueId) && isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isValidId(venueId) && isValidId(sessionId) &&
+          isValidTableSession(incoming()) &&
+          (isVenueOwner(venueId) || isAdmin()) &&
+          incoming().ownerId == get(/databases/$(database)/documents/venues/$(venueId)).data.ownerId &&
+          incoming().staffUid == request.auth.uid &&
+          incoming().startedAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(venueId) && isValidId(sessionId) &&
+          isValidTableSession(incoming()) &&
+          (isVenueOwner(venueId) || isAdmin()) &&
+          existing().status == 'active' &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().staffUid == existing().staffUid &&
+          incoming().startedAt == existing().startedAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'lightRelayState', 'lightOnMinutes', 'status', 'updatedAt'
+          ]);
+        allow delete: if false;
+      }
+
+      match /shifts/{shiftId} {
+        allow get: if isValidId(venueId) && isValidId(shiftId) && (isVenueOwner(venueId) || isAdmin());
+        allow list: if isValidId(venueId) && isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isValidId(venueId) && isValidId(shiftId) &&
+          isValidShiftRecord(incoming()) &&
+          (isVenueOwner(venueId) || isAdmin()) &&
+          incoming().ownerId == get(/databases/$(database)/documents/venues/$(venueId)).data.ownerId &&
+          incoming().staffUid == request.auth.uid &&
+          incoming().clockInAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(venueId) && isValidId(shiftId) &&
+          isValidShiftRecord(incoming()) &&
+          (isVenueOwner(venueId) || isAdmin()) &&
+          existing().status == 'on_shift' &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().staffUid == existing().staffUid &&
+          incoming().clockInAt == existing().clockInAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      match /inventory/{itemId} {
+        allow get: if isValidId(venueId) && isValidId(itemId) && (isVenueOwner(venueId) || isAdmin());
+        allow list: if isValidId(venueId) && isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isValidId(venueId) && isValidId(itemId) &&
+          isValidInventoryItem(incoming()) &&
+          (isVenueOwner(venueId) || isAdmin()) &&
+          incoming().ownerId == get(/databases/$(database)/documents/venues/$(venueId)).data.ownerId &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(venueId) && isValidId(itemId) &&
+          isValidInventoryItem(incoming()) &&
+          (isVenueOwner(venueId) || isAdmin()) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'stockCount', 'soldToday', 'priceKes', 'restockThreshold', 'updatedAt'
+          ]);
+        allow delete: if isValidId(venueId) && isValidId(itemId) && (isVenueOwner(venueId) || isAdmin());
+      }
+
+      match /maintenance/{logId} {
+        allow get: if isValidId(venueId) && isValidId(logId) && (isVenueOwner(venueId) || isAdmin());
+        allow list: if isValidId(venueId) && isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isValidId(venueId) && isValidId(logId) &&
+          isValidMaintenanceLog(incoming()) &&
+          (isVenueOwner(venueId) || isAdmin()) &&
+          incoming().ownerId == get(/databases/$(database)/documents/venues/$(venueId)).data.ownerId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(venueId) && isValidId(logId) &&
+          isValidMaintenanceLog(incoming()) &&
+          (isVenueOwner(venueId) || isAdmin()) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      match /reservations/{reservationId} {
+        allow get: if isValidId(venueId) && isValidId(reservationId) && isVerifiedUser() &&
+          (existing().ownerId == request.auth.uid || existing().venueOwnerId == request.auth.uid || isAdmin());
+        allow list: if isValidId(venueId) && isVerifiedUser() &&
+          (resource.data.ownerId == request.auth.uid || resource.data.venueOwnerId == request.auth.uid || isAdmin());
+        allow create: if isValidId(venueId) && isValidId(reservationId) && isVerifiedUser() &&
+          isValidReservation(incoming()) &&
+          exists(/databases/$(database)/documents/venues/$(venueId)) &&
+          incoming().venueOwnerId == get(/databases/$(database)/documents/venues/$(venueId)).data.ownerId &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(venueId) && isValidId(reservationId) && isVerifiedUser() &&
+          isValidReservation(incoming()) &&
+          (existing().ownerId == request.auth.uid || existing().venueOwnerId == request.auth.uid || isAdmin()) &&
+          existing().status != 'cancelled' &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().venueOwnerId == existing().venueOwnerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      match /loyalty/{walletId} {
+        allow get: if isValidId(venueId) && isValidId(walletId) && isVerifiedUser() &&
+          (existing().ownerId == request.auth.uid || existing().venueOwnerId == request.auth.uid || isAdmin());
+        allow list: if isValidId(venueId) && isVerifiedUser() &&
+          (resource.data.ownerId == request.auth.uid || resource.data.venueOwnerId == request.auth.uid || isAdmin());
+        allow create: if isValidId(venueId) && isValidId(walletId) && isVerifiedUser() &&
+          isValidLoyaltyWallet(incoming()) &&
+          exists(/databases/$(database)/documents/venues/$(venueId)) &&
+          incoming().venueOwnerId == get(/databases/$(database)/documents/venues/$(venueId)).data.ownerId &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(venueId) && isValidId(walletId) && isVerifiedUser() &&
+          isValidLoyaltyWallet(incoming()) &&
+          (existing().ownerId == request.auth.uid || existing().venueOwnerId == request.auth.uid || isAdmin()) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().venueOwnerId == existing().venueOwnerId &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'gamesPaidCount', 'freeGamesAvailable', 'commuterPassActive', 'updatedAt'
+          ]);
+        allow delete: if false;
+      }
+
+      match /eod_reports/{reportId} {
+        allow get: if isValidId(venueId) && isValidId(reportId) && (isVenueOwner(venueId) || isAdmin());
+        allow list: if isValidId(venueId) && isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isValidId(venueId) && isValidId(reportId) &&
+          isValidEodReport(incoming()) &&
+          (isVenueOwner(venueId) || isAdmin()) &&
+          incoming().ownerId == get(/databases/$(database)/documents/venues/$(venueId)).data.ownerId &&
+          incoming().createdAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+
+    // Public Non-PII Projections for Website & Wall TV Display
+    match /public_venues/{venueId} {
+      allow read, write: if false;
+
+      match /tables/{tableId} {
+        allow get: if isValidId(venueId) && isValidId(tableId) && existing().visibility == 'public';
+        allow list: if isValidId(venueId) && resource.data.visibility == 'public';
+        allow create: if isValidId(venueId) && isValidId(tableId) &&
+          isValidPublicTable(incoming()) &&
+          (isVenueOwner(venueId) || isAdmin()) &&
+          incoming().venueOwnerId == get(/databases/$(database)/documents/venues/$(venueId)).data.ownerId &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(venueId) && isValidId(tableId) &&
+          isValidPublicTable(incoming()) &&
+          (isVenueOwner(venueId) || isAdmin()) &&
+          incoming().venueOwnerId == existing().venueOwnerId &&
+          incoming().tableNumber == existing().tableNumber &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'lightRelayOn', 'billingMode', 'activeSessionId', 'updatedAt'
+          ]);
+        allow delete: if isValidId(venueId) && isValidId(tableId) && isAdmin();
+      }
+
+      match /queue/{queueId} {
+        allow get: if isValidId(venueId) && isValidId(queueId) && existing().visibility == 'public';
+        allow list: if isValidId(venueId) && resource.data.visibility == 'public';
+        allow create: if isValidId(venueId) && isValidId(queueId) && isVerifiedUser() &&
+          isValidQueueEntry(incoming()) &&
+          exists(/databases/$(database)/documents/venues/$(venueId)) &&
+          incoming().venueOwnerId == get(/databases/$(database)/documents/venues/$(venueId)).data.ownerId &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().status == 'waiting' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(venueId) && isValidId(queueId) && isVerifiedUser() &&
+          isValidQueueEntry(incoming()) &&
+          (
+            isVenueOwner(venueId) ||
+            isAdmin() ||
+            (existing().ownerId == request.auth.uid && incoming().status == 'cancelled')
+          ) &&
+          existing().status != 'seated' &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().venueOwnerId == existing().venueOwnerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      match /tournaments/{matchId} {
+        allow get: if isValidId(venueId) && isValidId(matchId) && existing().visibility == 'public';
+        allow list: if isValidId(venueId) && resource.data.visibility == 'public';
+        allow create: if isValidId(venueId) && isValidId(matchId) &&
+          isValidTournamentMatch(incoming()) &&
+          (isVenueOwner(venueId) || isAdmin()) &&
+          incoming().venueOwnerId == get(/databases/$(database)/documents/venues/$(venueId)).data.ownerId &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(venueId) && isValidId(matchId) &&
+          isValidTournamentMatch(incoming()) &&
+          (isVenueOwner(venueId) || isAdmin()) &&
+          incoming().venueOwnerId == existing().venueOwnerId &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'playerA', 'playerB', 'scoreA', 'scoreB', 'winner', 'status', 'updatedAt'
+          ]);
+        allow delete: if isValidId(venueId) && isValidId(matchId) && isAdmin();
+      }
+
+      match /leaderboard/{entryId} {
+        allow get: if isValidId(venueId) && isValidId(entryId) && existing().visibility == 'public';
+        allow list: if isValidId(venueId) && resource.data.visibility == 'public';
+        allow create: if isValidId(venueId) && isValidId(entryId) &&
+          isValidLeaderboardEntry(incoming()) &&
+          (isVenueOwner(venueId) || isAdmin()) &&
+          incoming().venueOwnerId == get(/databases/$(database)/documents/venues/$(venueId)).data.ownerId &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(venueId) && isValidId(entryId) &&
+          isValidLeaderboardEntry(incoming()) &&
+          (isVenueOwner(venueId) || isAdmin()) &&
+          incoming().venueOwnerId == existing().venueOwnerId &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'wins', 'gamesPlayed', 'points', 'updatedAt'
+          ]);
+        allow delete: if isValidId(venueId) && isValidId(entryId) && isAdmin();
+      }
+    }
+  }
+}

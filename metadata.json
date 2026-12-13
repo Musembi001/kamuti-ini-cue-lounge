@@ -1,0 +1,6 @@
+{
+  "name": "Kamuti-ini Cue Lounge",
+  "description": "Smart pool lounge platform for Lower Kabete Road featuring automated M-Pesa table light control, QR player queue & tournaments, and local discovery.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

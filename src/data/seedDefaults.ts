@@ -1,0 +1,522 @@
+import {
+  EodReport,
+  InventoryItem,
+  LeaderboardEntry,
+  LoyaltyWallet,
+  MaintenanceLog,
+  PoolTable,
+  QueueEntry,
+  Reservation,
+  ShiftRecord,
+  TableSession,
+  TournamentMatch,
+  VenueConfig,
+} from '../types/lounge';
+
+export const ADMIN_EMAIL = 'musembijoseph99@gmail.com';
+export const MAIN_VENUE_ID = 'kamuti-ini-main';
+
+export const INITIAL_VENUE: VenueConfig = {
+  id: MAIN_VENUE_ID,
+  ownerId: 'demo-owner',
+  name: 'Kamuti-ini Cue Lounge',
+  location: 'Kamuti-ini Stage, Lower Kabete Road',
+  mpesaTillNumber: '5482910',
+  hourlyRateKes: 350,
+  perGameRateKes: 50,
+  offPeakRateKes: 40,
+  commuterRateKes: 250,
+};
+
+export const INITIAL_TABLES: PoolTable[] = [
+  {
+    id: 'table_1',
+    venueOwnerId: 'demo-owner',
+    tableNumber: 1,
+    label: 'Table 1 · Match Slate',
+    status: 'occupied',
+    lightRelayOn: true,
+    switchHardwareId: 'SONOFF_T01',
+    billingMode: 'hourly',
+    activeSessionId: 'sess_101',
+    visibility: 'public',
+    startedMs: Date.now() - 32 * 60 * 1000,
+  },
+  {
+    id: 'table_2',
+    venueOwnerId: 'demo-owner',
+    tableNumber: 2,
+    label: 'Table 2 · Match Slate',
+    status: 'open',
+    lightRelayOn: false,
+    switchHardwareId: 'SONOFF_T02',
+    billingMode: 'none',
+    activeSessionId: '',
+    visibility: 'public',
+  },
+  {
+    id: 'table_3',
+    venueOwnerId: 'demo-owner',
+    tableNumber: 3,
+    label: 'Table 3 · Window Bay',
+    status: 'occupied',
+    lightRelayOn: true,
+    switchHardwareId: 'SONOFF_T03',
+    billingMode: 'per_game',
+    activeSessionId: 'sess_102',
+    visibility: 'public',
+    startedMs: Date.now() - 14 * 60 * 1000,
+  },
+  {
+    id: 'table_4',
+    venueOwnerId: 'demo-owner',
+    tableNumber: 4,
+    label: 'Table 4 · Window Bay',
+    status: 'open',
+    lightRelayOn: false,
+    switchHardwareId: 'SONOFF_T04',
+    billingMode: 'none',
+    activeSessionId: '',
+    visibility: 'public',
+  },
+  {
+    id: 'table_5',
+    venueOwnerId: 'demo-owner',
+    tableNumber: 5,
+    label: 'Table 5 · TV Corner',
+    status: 'open',
+    lightRelayOn: false,
+    switchHardwareId: 'TUYA_T05',
+    billingMode: 'none',
+    activeSessionId: '',
+    visibility: 'public',
+  },
+  {
+    id: 'table_6',
+    venueOwnerId: 'demo-owner',
+    tableNumber: 6,
+    label: 'Table 6 · VIP League',
+    status: 'occupied',
+    lightRelayOn: true,
+    switchHardwareId: 'TUYA_T06',
+    billingMode: 'hourly',
+    activeSessionId: 'sess_103',
+    visibility: 'public',
+    startedMs: Date.now() - 45 * 60 * 1000,
+  },
+];
+
+export const INITIAL_SESSIONS: TableSession[] = [
+  {
+    id: 'sess_101',
+    ownerId: 'demo-owner',
+    staffUid: 'staff_brian',
+    staffName: 'Brian K.',
+    tableNumber: 1,
+    billingType: 'hourly',
+    paymentMethod: 'mpesa_stk',
+    amountKes: 350,
+    mpesaReceipt: 'TL84K9Q21M',
+    customerPhoneMasked: '072X***419',
+    lightRelayState: 'on',
+    lightOnMinutes: 32,
+    status: 'active',
+    startedLabel: '18:10',
+  },
+  {
+    id: 'sess_102',
+    ownerId: 'demo-owner',
+    staffUid: 'staff_brian',
+    staffName: 'Brian K.',
+    tableNumber: 3,
+    billingType: 'per_game',
+    paymentMethod: 'mpesa_stk',
+    amountKes: 150,
+    mpesaReceipt: 'TL84K9R55P',
+    customerPhoneMasked: '079X***804',
+    lightRelayState: 'on',
+    lightOnMinutes: 14,
+    status: 'active',
+    startedLabel: '18:28',
+  },
+  {
+    id: 'sess_103',
+    ownerId: 'demo-owner',
+    staffUid: 'staff_brian',
+    staffName: 'Brian K.',
+    tableNumber: 6,
+    billingType: 'hourly',
+    paymentMethod: 'cash_flagged',
+    amountKes: 350,
+    mpesaReceipt: 'CASH-LOG-04',
+    customerPhoneMasked: 'Walk-in Cash',
+    lightRelayState: 'on',
+    lightOnMinutes: 45,
+    status: 'active',
+    startedLabel: '17:57',
+  },
+  {
+    id: 'sess_099',
+    ownerId: 'demo-owner',
+    staffUid: 'staff_brian',
+    staffName: 'Brian K.',
+    tableNumber: 2,
+    billingType: 'per_game',
+    paymentMethod: 'mpesa_stk',
+    amountKes: 200,
+    mpesaReceipt: 'TL84K8N11X',
+    customerPhoneMasked: '071X***332',
+    lightRelayState: 'off',
+    lightOnMinutes: 38,
+    status: 'completed',
+    startedLabel: '16:40',
+  },
+  {
+    id: 'sess_098',
+    ownerId: 'demo-owner',
+    staffUid: 'staff_brian',
+    staffName: 'Brian K.',
+    tableNumber: 4,
+    billingType: 'per_game',
+    paymentMethod: 'mpesa_stk',
+    amountKes: 160,
+    mpesaReceipt: 'TL84K7M02A',
+    customerPhoneMasked: '070X***915',
+    lightRelayState: 'off',
+    lightOnMinutes: 29,
+    status: 'completed',
+    startedLabel: '15:15',
+  },
+];
+
+export const INITIAL_SHIFTS: ShiftRecord[] = [
+  {
+    id: 'shift_01',
+    ownerId: 'demo-owner',
+    staffUid: 'staff_brian',
+    staffName: 'Brian Kamau',
+    locationVerified: true,
+    geofenceDistanceM: 12,
+    selfieCaptured: true,
+    selfieSummary: 'Counter tablet check-in · Kamuti-ini Stage (12m radius)',
+    status: 'on_shift',
+    clockInLabel: '10:54 AM',
+  },
+];
+
+export const INITIAL_INVENTORY: InventoryItem[] = [
+  {
+    id: 'inv_soda',
+    ownerId: 'demo-owner',
+    name: 'Chilled Soda (300ml Glass)',
+    category: 'drink',
+    priceKes: 70,
+    stockCount: 38,
+    soldToday: 14,
+    restockThreshold: 12,
+  },
+  {
+    id: 'inv_water',
+    ownerId: 'demo-owner',
+    name: 'Dasani / Keringet Water (500ml)',
+    category: 'drink',
+    priceKes: 50,
+    stockCount: 29,
+    soldToday: 11,
+    restockThreshold: 10,
+  },
+  {
+    id: 'inv_nuts',
+    ownerId: 'demo-owner',
+    name: 'Roasted Peanuts & Crisps Pack',
+    category: 'snack',
+    priceKes: 60,
+    stockCount: 19,
+    soldToday: 9,
+    restockThreshold: 8,
+  },
+  {
+    id: 'inv_tip',
+    ownerId: 'demo-owner',
+    name: 'Cue Tip Replacement & Chalk',
+    category: 'gear',
+    priceKes: 150,
+    stockCount: 14,
+    soldToday: 2,
+    restockThreshold: 5,
+  },
+];
+
+export const INITIAL_MAINTENANCE: MaintenanceLog[] = [
+  {
+    id: 'maint_01',
+    ownerId: 'demo-owner',
+    tableNumber: 5,
+    issueType: 'faulty_pocket',
+    notes: 'Corner pocket net clip tightened; monitor after weekend tournament.',
+    reportedBy: 'Brian Kamau',
+    photoTag: 'table5-corner-pocket-checked.jpg',
+    status: 'resolved',
+    createdLabel: 'Yesterday',
+  },
+  {
+    id: 'maint_02',
+    ownerId: 'demo-owner',
+    tableNumber: 2,
+    issueType: 'cue_damage',
+    notes: 'House cue #7 ferrule worn; replaced tip and added to side-sales tally.',
+    reportedBy: 'Brian Kamau',
+    photoTag: 'cue7-tip-replaced.jpg',
+    status: 'open',
+    createdLabel: 'Today · 14:20',
+  },
+];
+
+export const INITIAL_QUEUE: QueueEntry[] = [
+  {
+    id: 'q_01',
+    ownerId: 'demo-player-1',
+    venueOwnerId: 'demo-owner',
+    playerAlias: 'Dennis (UoN Kabete)',
+    tablePreference: 1,
+    notifyChannel: 'whatsapp',
+    status: 'waiting',
+    visibility: 'public',
+    createdLabel: '6 mins ago',
+  },
+  {
+    id: 'q_02',
+    ownerId: 'demo-player-2',
+    venueOwnerId: 'demo-owner',
+    playerAlias: 'Mercy & Trizah',
+    tablePreference: 6,
+    notifyChannel: 'whatsapp',
+    status: 'waiting',
+    visibility: 'public',
+    createdLabel: '3 mins ago',
+  },
+];
+
+export const INITIAL_RESERVATIONS: Reservation[] = [
+  {
+    id: 'res_01',
+    venueOwnerId: 'demo-owner',
+    ownerId: 'demo-owner',
+    playerName: 'Kevin & Westlands Crew',
+    phoneMasked: '072X***881',
+    tableNumber: 6,
+    slotLabel: 'Friday · 7:00 PM – 9:00 PM',
+    groupSize: 5,
+    depositKes: 200,
+    mpesaRef: 'TL84K3W90B',
+    status: 'confirmed',
+  },
+];
+
+export const INITIAL_TOURNAMENT: TournamentMatch[] = [
+  {
+    id: 'match_qf1',
+    venueOwnerId: 'demo-owner',
+    roundName: 'Quarterfinal',
+    matchOrder: 1,
+    playerA: 'Sammy "Sniper" N.',
+    playerB: 'Kelvin W. (Wangige)',
+    scoreA: 3,
+    scoreB: 1,
+    winner: 'Sammy "Sniper" N.',
+    entryFeeKes: 300,
+    status: 'finished',
+    visibility: 'public',
+  },
+  {
+    id: 'match_qf2',
+    venueOwnerId: 'demo-owner',
+    roundName: 'Quarterfinal',
+    matchOrder: 2,
+    playerA: 'Faith M. (Lower Kabete)',
+    playerB: 'Collins O. (UoN)',
+    scoreA: 3,
+    scoreB: 2,
+    winner: 'Faith M. (Lower Kabete)',
+    entryFeeKes: 300,
+    status: 'finished',
+    visibility: 'public',
+  },
+  {
+    id: 'match_qf3',
+    venueOwnerId: 'demo-owner',
+    roundName: 'Quarterfinal',
+    matchOrder: 3,
+    playerA: "Victor K. (King'eero)",
+    playerB: 'Peter G. (Kikuyu)',
+    scoreA: 2,
+    scoreB: 2,
+    winner: '',
+    entryFeeKes: 300,
+    status: 'live',
+    visibility: 'public',
+  },
+  {
+    id: 'match_qf4',
+    venueOwnerId: 'demo-owner',
+    roundName: 'Quarterfinal',
+    matchOrder: 4,
+    playerA: 'George T. (Westlands)',
+    playerB: 'Open Slot (KES 300)',
+    scoreA: 0,
+    scoreB: 0,
+    winner: '',
+    entryFeeKes: 300,
+    status: 'upcoming',
+    visibility: 'public',
+  },
+  {
+    id: 'match_sf1',
+    venueOwnerId: 'demo-owner',
+    roundName: 'Semifinal',
+    matchOrder: 5,
+    playerA: 'Sammy "Sniper" N.',
+    playerB: 'Faith M. (Lower Kabete)',
+    scoreA: 0,
+    scoreB: 0,
+    winner: '',
+    entryFeeKes: 300,
+    status: 'upcoming',
+    visibility: 'public',
+  },
+  {
+    id: 'match_final',
+    venueOwnerId: 'demo-owner',
+    roundName: 'Final',
+    matchOrder: 6,
+    playerA: 'Winner SF 1',
+    playerB: 'Winner SF 2',
+    scoreA: 0,
+    scoreB: 0,
+    winner: '',
+    entryFeeKes: 300,
+    status: 'upcoming',
+    visibility: 'public',
+  },
+];
+
+export const INITIAL_LEADERBOARD: LeaderboardEntry[] = [
+  {
+    id: 'lb_1',
+    venueOwnerId: 'demo-owner',
+    playerName: 'Sammy "Sniper" Njoroge',
+    neighborhood: 'Kamuti-ini',
+    wins: 24,
+    gamesPlayed: 29,
+    points: 1480,
+    visibility: 'public',
+  },
+  {
+    id: 'lb_2',
+    venueOwnerId: 'demo-owner',
+    playerName: 'Faith Muthoni',
+    neighborhood: 'Lower Kabete',
+    wins: 21,
+    gamesPlayed: 27,
+    points: 1390,
+    visibility: 'public',
+  },
+  {
+    id: 'lb_3',
+    venueOwnerId: 'demo-owner',
+    playerName: 'Victor Karanja',
+    neighborhood: "King'eero",
+    wins: 18,
+    gamesPlayed: 25,
+    points: 1265,
+    visibility: 'public',
+  },
+  {
+    id: 'lb_4',
+    venueOwnerId: 'demo-owner',
+    playerName: 'Collins Otieno',
+    neighborhood: 'UoN Kabete',
+    wins: 15,
+    gamesPlayed: 22,
+    points: 1140,
+    visibility: 'public',
+  },
+  {
+    id: 'lb_5',
+    venueOwnerId: 'demo-owner',
+    playerName: 'George Thuo',
+    neighborhood: 'Westlands Commuter',
+    wins: 12,
+    gamesPlayed: 19,
+    points: 980,
+    visibility: 'public',
+  },
+];
+
+export const INITIAL_LOYALTY: LoyaltyWallet[] = [
+  {
+    id: 'loy_demo',
+    venueOwnerId: 'demo-owner',
+    ownerId: 'demo-owner',
+    playerName: 'Kamuti-ini Regular',
+    phoneLast4: '4190',
+    gamesPaidCount: 8,
+    freeGamesAvailable: 1,
+    commuterPassActive: true,
+  },
+];
+
+export const INITIAL_EOD_REPORTS: EodReport[] = [
+  {
+    id: 'eod_prev',
+    ownerId: 'demo-owner',
+    dateLabel: 'Yesterday · Close 11:30 PM',
+    mpesaTotalKes: 6450,
+    cashFlaggedKes: 700,
+    totalGamesPlayed: 94,
+    lightMinutesLogged: 1120,
+    sideSalesKes: 2380,
+    discrepancyMinutes: 0,
+    whatsappSummaryText:
+      'KAMUTI-INI CUE LOUNGE — EOD AUDIT\nM-Pesa Till 5482910: KES 6,450\nFlagged Cash Games: KES 700 (2 sessions)\nSide-Sales (Drinks/Gear): KES 2,380\nSmart Light Relay Match: 1,120 mins logged (0 unbilled mins)\nStaff on Shift: Brian Kamau (Clocked in 10:52 AM)',
+  },
+];
+
+export function generateMpesaReceipt(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let suffix = '';
+  for (let i = 0; i < 6; i++) {
+    suffix += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return `TL84${suffix}`;
+}
+
+export function getActivePromoWindow(hour = new Date().getHours()): {
+  label: string;
+  perGameKes: number;
+  hourlyKes: number;
+  note: string;
+} {
+  if (hour >= 11 && hour < 16) {
+    return {
+      label: 'UoN Off-Peak Window (11 AM – 4 PM)',
+      perGameKes: 40,
+      hourlyKes: 280,
+      note: 'Student & daytime rate active',
+    };
+  }
+  if (hour >= 17 && hour < 19) {
+    return {
+      label: 'Beat-the-Traffic Commuter Window (5 PM – 7 PM)',
+      perGameKes: 45,
+      hourlyKes: 250,
+      note: 'Westlands & Lower Kabete commuter pass rate',
+    };
+  }
+  return {
+    label: 'Prime Evening Rate',
+    perGameKes: 50,
+    hourlyKes: 350,
+    note: 'Standard Till 5482910 pricing',
+  };
+}
